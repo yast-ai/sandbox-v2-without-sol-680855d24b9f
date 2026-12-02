@@ -1,6 +1,10 @@
-import http from "@disposabl-kit/server/http.ts";
-import { internal } from "./_generated/api";
+import { registerStaticRoutes } from "@convex-dev/static-hosting";
+import { createHttp } from "@disposabl-kit/server/http.ts";
+import { components, internal } from "./_generated/api";
 import { env, httpAction } from "./_generated/server";
+
+const http = createHttp(undefined, undefined, { pricingPage: true, spaFallback: false });
+registerStaticRoutes(http, components.staticHosting, { pathPrefix: "/dashboard", spaFallback: true });
 
 const publicOrigin = "https://sandbox-v2-without-sol.disposabl.xyz";
 
