@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "operations": {
+    "billing/index:status": {
+      "kind": "action",
+      "readOnly": true,
+      "args": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "returns": {
+        "additionalProperties": false,
+        "properties": {
+          "credits": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "currency": {
+            "type": "string"
+          },
+          "managedOnWeb": {
+            "type": "boolean"
+          },
+          "mode": {
+            "enum": [
+              "off",
+              "test",
+              "live"
+            ]
+          },
+          "monthlyActive": {
+            "type": "boolean"
+          },
+          "monthlyAmount": {
+            "type": "number"
+          },
+          "monthlyCredits": {
+            "type": "number"
+          },
+          "planId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "topupAmount": {
+            "type": "number"
+          },
+          "topupCredits": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "credits",
+          "currency",
+          "managedOnWeb",
+          "mode",
+          "monthlyActive",
+          "monthlyAmount",
+          "monthlyCredits",
+          "planId",
+          "topupAmount",
+          "topupCredits"
+        ],
+        "type": "object"
+      }
+    }
+  }
+}

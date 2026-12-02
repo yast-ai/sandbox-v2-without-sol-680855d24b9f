@@ -1,0 +1,9 @@
+{
+  "platforms": [
+    "web"
+  ],
+  "features": [],
+  "appSlug": "sandbox-v2-without-sol",
+  "serviceOrigin": "https://www.disposabl.dev",
+  "apiOrigin": "https://sandbox-v2-without-sol.disposabl.xyz"
+}

@@ -1,0 +1,400 @@
+routes nav
+  home "/" render=build
+  pricing "/pricing" render=build
+  dashboard "/dashboard"
+    machine "/dashboard/sandboxes/:id"
+  notfound render=build
+
+shape Viewport
+  width: number
+
+shape Machine
+  id: string
+  name: string
+  size: number
+  status: string
+
+shape Reply
+  ok: bool
+  error: string
+
+fn rate(size: number): string = size == 2 ? "$0.018" : size == 4 ? "$0.036" : "$0.072"
+fn plan(size: number): string = size == 2 ? t("plan.small") : size == 4 ? t("plan.medium") : t("plan.large")
+fn specs(size: number): string = t("plan.specs", cpu=size, ram=size * 2)
+fn writeError(code: string): string = (
+  code == "duplicate" ? t("error.duplicate") :
+  code == "invalid" ? t("error.invalid") :
+  code == "missing" ? t("error.missing") :
+  code == "limit" ? t("error.limit") : ""
+)
+
+style Shell
+  max-width="80rem" margin-left="auto" margin-right="auto"
+  padding-left="clamp(20px, 4.5vw, 72px)" padding-right="clamp(20px, 4.5vw, 72px)"
+
+style Mono
+  font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size=12 letter-spacing="0.11em" font-weight=650
+
+style Muted
+  color="#a6aeb2" line-height=1.6
+
+style MainLink
+  background-color="#e8ff78" color="#181c0e" padding="13px 19px"
+  border-radius=7 font-size=14 font-weight=750 text-decoration="none" min-height=44 box-sizing="border-box"
+
+style QuietLink
+  color="#ecf0ea" border="1px solid #363e3d" padding="12px 17px"
+  border-radius=7 font-size=14 font-weight=650 text-decoration="none" min-height=44 box-sizing="border-box"
+
+style NavLink
+  color="#bcc4c3" font-size=14 font-weight=610 text-decoration="none" padding="10px 0"
+
+style SectionTitle
+  font-size=46 line-height=1.02 letter-spacing="-0.052em" font-weight=760
+
+style Panel
+  background-color="#14191c" border="1px solid #2b3436" border-radius=12
+  padding="clamp(18px, 3vw, 30px)" gap=13
+
+style GreenButton
+  background-color="#e8ff78" color="#181c0e" border="1px solid #e8ff78" border-radius=7
+  min-height=44 padding="10px 16px" font-weight=750
+
+style DarkButton
+  background-color="#1a2224" color="#e8edeb" border="1px solid #344042" border-radius=7
+  min-height=44 padding="10px 16px" font-weight=650
+
+style Field
+  background-color="#0e1416" color="#ecf0ea" border="1px solid #424e50"
+  border-radius=7 min-height=44 padding="8px 12px" box-sizing="border-box"
+
+component App
+  action follow(url: string)
+    nav = go(nav, url)
+  view
+    view navigate=follow navigationKey=top(nav).id.toString() background-color="#0d1113" color="#f1f3ee"
+      color-scheme="dark" accent-color="#e8ff78" font-family="system-ui, sans-serif"
+      width="100%" height="100%" testId="root"
+      head title=t("brand") description=t("hero.summary")
+      for e in stack(nav) key=e.id
+        column navigationKey=e.id.toString() navigationScroll="page" position="absolute" inset=0
+          scroll document id="page" flex=1 min-height=0
+            Header()
+            if e.name == "home"
+              Landing()
+            else if e.name == "pricing"
+              main
+                head title=t("pricing.title")
+                Pricing()
+            else if e.name == "dashboard" or e.name == "machine"
+              main
+                head title=t("dashboard.title")
+                if e.id == top(nav).id
+                  Dashboard(machineId=(e.name == "machine" ? e.params.id : ""), requested=searchParam(e, "size"))
+            else
+              main class=Shell
+                head title=t("missing.title") status=404
+                Missing(detail=false)
+            Footer()
+
+component Brand
+  view
+    link href=path("home") color="#f1f3ee" text-decoration="none" font-weight=790 font-size=19 letter-spacing="-0.045em"
+      row gap=9 align-items="center"
+        column width=27 height=27 border-radius=6 background-color="#e8ff78" align-items="center" justify-content="center" gap=3 aria-hidden=true
+          view width=13 height=4 border="1px solid #191e13" border-radius=1
+          view width=13 height=4 border="1px solid #191e13" border-radius=1
+        text t("brand")
+
+component Header
+  view
+    header appearance="none" border-bottom="1px solid #242c2e" background-color="#101517"
+      row class=Shell min-height=72 justify-content="space-between" align-items="center" gap=10 flex-wrap="wrap"
+        Brand()
+        nav aria-label=t("nav.label") display="flex" align-items="center" gap=20
+          link href=path("pricing") class=NavLink testId="pricing-link"
+            text t("nav.pricing")
+          link href=path("dashboard") class=QuietLink testId="dashboard-link"
+            text t("nav.dashboard")
+
+component Footer
+  view
+    footer border-top="1px solid #242c2e"
+      row class=Shell padding-top=28 padding-bottom=30 gap=18 align-items="center" justify-content="space-between" flex-wrap="wrap"
+        Brand()
+        text t("footer.demo") class=Muted font-size=13
+        link href=path("pricing") class=NavLink
+          text t("nav.pricing")
+
+component Landing
+  resource viewport = exactViewport() as shape Viewport
+  view
+    main
+      section aria-labelledby="hero-title" border-bottom="1px solid #273032" background-image="radial-gradient(ellipse at 76% 52%, #222d28 0%, #131b1e 37%, #0d1113 73%)"
+        row class=Shell padding-top="clamp(46px, 8vw, 114px)" padding-bottom="clamp(48px, 8vw, 110px)"
+          gap=52 align-items="center" flex-wrap="wrap"
+          column flex="1 1 420px" min-width=0 gap=24
+            row class=Mono gap=9 align-items="center" color="#e8ff78"
+              view width=7 height=7 border-radius=8 background-color="#e8ff78" aria-hidden=true
+              text t("hero.category")
+            h1 id="hero-title" font-size=(viewport.width >= 1024 ? 88 : viewport.width >= 620 ? 72 : 53) line-height=0.94 letter-spacing="-0.076em" font-weight=810 margin=0
+              text t("hero.line1")
+              text t("hero.line2") display="block" color="#e8ff78"
+            text t("hero.summary") class=Muted font-size=18 max-width="27rem"
+            row gap=12 flex-wrap="wrap"
+              link href=path("dashboard") class=MainLink testId="launch"
+                text t("hero.launch")
+              link href="#machines" class=QuietLink
+                text t("hero.machines")
+          column flex="1 1 390px" min-width=0
+            Rack()
+      row class=Shell padding-top=25 padding-bottom=27 gap=23 align-items="center" flex-wrap="wrap"
+        for metric in [t("metric.ratio"), t("metric.billing"), t("metric.sizes")] key=metric
+          row gap=10 align-items="center" flex="1 1 180px"
+            view background-color="#82934d" width=14 height=1 aria-hidden=true
+            text metric class=Mono color="#c2cbca"
+      Pricing()
+
+component Rack
+  view
+    column aria-hidden=true gap=18 min-height=330 padding="clamp(18px, 3vw, 34px)"
+      background-color="#11191a" border="1px solid #3b4945" border-radius=13
+      background-image="repeating-linear-gradient(0deg, transparent 0px 23px, #20302b 23px 24px)"
+      box-shadow="0px 24px 64px #070a0b"
+      row justify-content="space-between" align-items="center" gap=10
+        text t("rack.title") class=Mono color="#aab7b1"
+        row align-items="center" gap=7
+          view width=6 height=6 border-radius=10 background-color="#e8ff78"
+          text t("rack.ready") class=Mono color="#e8ff78"
+      column gap=9
+        for size in [2, 4, 8] key=size
+          row min-height=66 padding="12px 15px" gap=13 align-items="center" justify-content="space-between"
+            background-image="linear-gradient(115deg, #28332f 0%, #192323 52%, #121b1c 100%)"
+            border="1px solid #4c5952" border-radius=6
+            column gap=6
+              text plan(size) font-size=17 font-weight=750
+              text specs(size) class=Mono color="#aab7b1"
+            row gap=4
+              for vent in [1, 2, 3, 4, 5] key=vent
+                view width=3 height=21 border-radius=1 background-color=(vent <= size ? "#d6ef71" : "#455148")
+      row gap=8
+        view height=2 flex=1 background-color="#667344"
+        view height=2 flex=4 background-color="#333d38"
+
+component Pricing
+  view
+    section id="machines" aria-labelledby="pricing-title" background-color="#101617" border-top="1px solid #263031"
+      column class=Shell padding-top="clamp(54px, 7vw, 101px)" padding-bottom="clamp(54px, 7vw, 98px)" gap=30
+        column gap=13
+          text t("nav.pricing") class=Mono color="#e8ff78" text-transform="uppercase"
+          h2 id="pricing-title" class=SectionTitle margin=0
+            text t("pricing.title")
+          text t("pricing.summary") class=Muted font-size=16
+        row align-items="stretch" flex-wrap="wrap" gap=15
+          for size in [2, 4, 8] key=size
+            column class=Panel flex="1 1 230px" min-width=0 border-color=(size == 4 ? "#a0ad65" : "#30393a")
+              h3 margin=0 font-size=20 font-weight=750 letter-spacing="-0.035em"
+                text plan(size)
+              text specs(size) class=Mono color="#a5b2b0"
+              row align-items="baseline" gap=6 padding-top=12 padding-bottom=10
+                text rate(size) font-size=39 font-weight=780 letter-spacing="-0.07em"
+                text t("plan.hour") class=Muted font-size=14
+              link href=(path("dashboard") + `?size=${size}`) class=(size == 4 ? MainLink : QuietLink) text-align="center"
+                text t("pricing.choose", name=plan(size))
+
+component Missing
+  props
+    detail: bool
+  view
+    column gap=18 padding-top="clamp(60px, 10vw, 130px)" padding-bottom="clamp(60px, 10vw, 130px)" align-items="flex-start" testId="not-found"
+      text "404" class=Mono color="#e8ff78"
+      h1 margin=0 class=SectionTitle
+        text (detail ? t("missing.machine") : t("missing.title"))
+      text (detail ? t("missing.machineHint") : t("missing.pageHint")) class=Muted
+      link href=(detail ? path("dashboard") : path("home")) class=MainLink
+        text (detail ? t("dashboard.back") : t("missing.home"))
+
+component Dashboard
+  props
+    machineId: string
+    requested: string
+  resource machines = loadMachines() as shape Machine[] else empty()
+  mutation changed as shape Reply refreshes machines then finished
+  state mode = requested == "" ? "" : "create"
+  state draft = ""
+  state size = requested == "2" ? 2 : requested == "8" ? 8 : 4
+  state notice = ""
+  state showError = false
+  state query = ""
+  derive visible = machines.filter(item => item.name.toLowerCase().includes(query.trim().toLowerCase()))
+  derive running = machines.filter(item => item.status == "running").length
+  derive selected = first(machines.filter(item => item.id == machineId))
+  derive error = pending(changed) or not showError ? "" : failed(changed) ? t("error.write") : match changed {
+    case some(result) => writeError(result.error), case none => ""
+  }
+
+  action retry
+    refresh machines
+  action search(value: string)
+    query = value
+  action name(value: string)
+    draft = value
+  action choose(value: string)
+    size = value == "2" ? 2 : value == "8" ? 8 : 4
+  action openCreate
+    mode = "create"
+    draft = ""
+    size = 4
+    showError = false
+    notice = ""
+  action openEdit(item: Machine)
+    mode = "edit"
+    draft = item.name
+    size = item.size
+    showError = false
+    notice = ""
+  action confirmDelete
+    mode = "delete"
+    showError = false
+    notice = ""
+  action cancel
+    mode = ""
+    showError = false
+  action sendChange(operation: string)
+    if not pending(changed)
+      notice = ""
+      mode = operation
+      showError = true
+      send changed = changeMachine(operation, machineId, draft.trim(), size)
+  action save
+    if draft.trim() != "" and (mode == "create" or mode == "edit")
+      sendChange(mode)
+  action finished
+    if match changed { case some(result) => result.ok, case none => false }
+      notice = (mode == "create" ? t("success.create") : mode == "edit" ? t("success.edit") :
+        mode == "delete" ? t("success.delete") : mode == "stop" ? t("success.stop") : t("success.start"))
+      mode = ""
+      draft = ""
+      showError = false
+  view
+    column class=Shell gap=22 padding-top="clamp(30px, 6vw, 72px)" padding-bottom=72 min-height="72vh" box-sizing="border-box" testId="dashboard"
+      if notice != ""
+        text notice role="status" testId="success" color="#e8ff78" background-color="#242d21" padding="12px 16px" border-radius=7
+      if machineId != ""
+        link href=path("dashboard") class=NavLink align-self="flex-start"
+          text t("dashboard.back")
+      else
+        row justify-content="space-between" align-items="center" gap=14 flex-wrap="wrap"
+          column gap=10
+            text t("dashboard.workspace") class=Mono color="#e8ff78" text-transform="uppercase"
+            h1 class=SectionTitle margin=0
+              text t("dashboard.title")
+            text t("dashboard.summary") class=Muted
+          button class=GreenButton press=openCreate disabled=pending(changed) testId="new"
+            text t("dashboard.new")
+      if mode == "create" or mode == "edit"
+        column class=Panel max-width="35rem" testId="machine-form"
+          h2 margin=0 font-size=23
+            text (mode == "create" ? t("dashboard.new") : t("dashboard.edit"))
+          text t("form.name") id="machine-name-label" font-weight=620
+          input class=Field value=draft input=name maxlength=40 placeholder=t("form.placeholder") aria-labelledby="machine-name-label" submit=save testId="name" disabled=pending(changed)
+          text t("form.size") id="machine-size-label" font-weight=620
+          select class=Field change=choose value=`${size}` aria-labelledby="machine-size-label" testId="size" disabled=pending(changed)
+            for machineSize in [2, 4, 8] key=machineSize
+              option (plan(machineSize) + " · " + specs(machineSize)) value=`${machineSize}`
+          text (rate(size) + " " + t("plan.hour")) class=Muted
+          if error != ""
+            text error role="alert" testId="write-error" color="#ff9a91"
+          row gap=10 flex-wrap="wrap"
+            button class=GreenButton press=save disabled=(draft.trim() == "" or pending(changed)) testId="save"
+              text (pending(changed) ? t("form.saving") : mode == "create" ? t("form.create") : t("form.save"))
+            button class=DarkButton press=cancel disabled=pending(changed)
+              text t("form.cancel")
+      else if mode == "delete"
+        column class=Panel max-width="35rem" testId="delete-confirmation"
+          h2 margin=0 font-size=23
+            text t("delete.title")
+          text t("delete.summary") class=Muted
+          if error != ""
+            text error role="alert" testId="write-error" color="#ff9a91"
+          row gap=10 flex-wrap="wrap"
+            button class=DarkButton destructive=true press=sendChange("delete") disabled=pending(changed) testId="confirm-delete"
+              text (pending(changed) ? t("delete.pending") : t("delete.action"))
+            button class=DarkButton press=cancel disabled=pending(changed)
+              text t("form.cancel")
+      else if error != ""
+        text error role="alert" testId="write-error" color="#ff9a91"
+
+      if failed(machines)
+        column class=Panel align-items="flex-start" testId="load-error"
+          text t("error.read") role="alert"
+          button class=DarkButton press=retry testId="retry"
+            text t("error.retry")
+      else if pending(machines) and machines.length == 0
+        column class=Panel testId="loading"
+          text t("dashboard.loading") role="status"
+          progress aria-label=t("dashboard.loading") max-width="14rem"
+      else if machineId != ""
+        match selected
+          case some(item)
+            column class=Panel
+              row gap=14 align-items="center" flex-wrap="wrap"
+                h1 margin=0 class=SectionTitle
+                  text item.name
+                Status(value=item.status)
+              text (plan(item.size) + " · " + specs(item.size) + " · " + rate(item.size) + " " + t("plan.hour")) class=Muted
+              row gap=10 flex-wrap="wrap"
+                button class=DarkButton press=openEdit(item) disabled=(mode != "" and mode != "start" and mode != "stop" or pending(changed)) testId="edit"
+                  text t("dashboard.edit")
+                button class=DarkButton press=sendChange(item.status == "running" ? "stop" : "start") disabled=(mode != "" and mode != "start" and mode != "stop" or pending(changed)) testId="toggle-status"
+                  text (pending(changed) and (mode == "start" or mode == "stop") ? t("form.saving") : item.status == "running" ? t("status.stop") : t("status.start"))
+                button class=DarkButton destructive=true press=confirmDelete disabled=(mode != "" and mode != "start" and mode != "stop" or pending(changed)) testId="delete"
+                  text t("delete.action")
+          case none
+            Missing(detail=true)
+      else
+        row gap=13 flex-wrap="wrap"
+          Stat(label=t("stat.total"), value=machines.length)
+          Stat(label=t("stat.running"), value=running)
+          Stat(label=t("stat.stopped"), value=machines.length - running)
+        if machines.length == 0
+          column class=Panel align-items="flex-start" testId="empty"
+            h2 margin=0 font-size=23
+              text t("empty.title")
+            text t("empty.summary") class=Muted
+            if mode == ""
+              button class=GreenButton press=openCreate testId="first-sandbox"
+                text t("dashboard.new")
+        else
+          column class=Panel padding=0 gap=0
+            row padding=16 gap=14 justify-content="space-between" align-items="center" flex-wrap="wrap"
+              h2 margin=0 font-size=22
+                text t("dashboard.inventory")
+              input class=Field type="search" value=query input=search aria-label=t("dashboard.search") placeholder=t("dashboard.search") testId="search"
+            if visible.length == 0
+              text t("empty.search") class=Muted padding="4px 16px 16px"
+            for item in visible key=item.id
+              link href=path("machine", item.id) color="#f1f3ee" text-decoration="none" testId=("machine-" + item.name)
+                row border-top="1px solid #2b3436" padding="15px 16px" align-items="center" gap=16 flex-wrap="wrap"
+                  column flex="1 1 150px" gap=4
+                    text item.name font-size=16 font-weight=700
+                    text specs(item.size) class=Muted font-size=13
+                  Status(value=item.status)
+                  text (rate(item.size) + " " + t("plan.hour")) class=Muted font-size=13 min-width=90 text-align="end"
+
+component Status
+  props
+    value: string
+  view
+    row gap=7 align-items="center" border="1px solid #354341" border-radius=20 padding="5px 9px" align-self="flex-start"
+      view width=6 height=6 border-radius=8 background-color=(value == "running" ? "#e8ff78" : "#93a2a7") aria-hidden=true
+      text (value == "running" ? t("status.running") : t("status.stopped")) font-size=12 font-weight=650
+
+component Stat
+  props
+    label: string
+    value: number
+  view
+    column class=Panel flex="1 1 145px" gap=8
+      text label class=Mono color="#a5b2b0"
+      text `${value}` font-size=33 font-weight=750 letter-spacing="-0.05em"

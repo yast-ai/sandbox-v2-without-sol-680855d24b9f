@@ -1,0 +1,15 @@
+test "landing links to the dashboard" on web
+  expect tree has "launch"
+  expect tree has "pricing-link"
+  tap "launch"
+  expect tree has "dashboard"
+  expect tree has "new"
+
+test "an unknown route shows the 404 view" on web
+  at "/lost"
+  expect tree has "not-found"
+
+test "a pricing link opens the requested machine size" on web
+  at "/dashboard?size=8"
+  expect tree has "machine-form"
+  expect tree has "size"
