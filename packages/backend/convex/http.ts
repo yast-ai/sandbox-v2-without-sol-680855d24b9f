@@ -6,6 +6,27 @@ import { env, httpAction } from "./_generated/server";
 const http = createHttp(undefined, undefined, { pricingPage: true, spaFallback: false });
 registerStaticRoutes(http, components.staticHosting, { pathPrefix: "/dashboard", spaFallback: true });
 
+const pricingPage = httpAction(async (ctx) => {
+  const asset = await ctx.runQuery(components.staticHosting.lib.resolveAssetForHttp, {
+    path: "/pricing/index.html",
+    spaFallback: false,
+  });
+  if (!asset?.storageUrl) return new Response("Pricing is unavailable", { status: 503 });
+  const file = await fetch(asset.storageUrl);
+  if (!file.ok || !file.body) return new Response("Pricing is unavailable", { status: 503 });
+  return new Response(file.body, {
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "no-cache",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
+});
+
+for (const path of ["/pricing", "/pricing/"]) {
+  http.route({ path, method: "GET", handler: pricingPage });
+}
+
 const publicOrigin = "https://sandbox-v2-without-sol.disposabl.xyz";
 
 function cors(request: Request) {
